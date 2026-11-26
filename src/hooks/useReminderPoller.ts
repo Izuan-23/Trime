@@ -28,11 +28,36 @@ export function useReminderPoller() {
             pushToast({
               message: `⏰ Reminder: ${task.title}`,
             });
-            await fetch(`/api/tasks/${task.id}/reminders`, {
+
+            const res = await fetch(`/api/tasks/${task.id}/reminders`, {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ reminderId: rem.id }),
             });
+
+            // Fallback local system notification if granted & not subscribed to Web Push yet
+            if (
+              res.ok &&
+              typeof window !== 'undefined' &&
+              'Notification' in window &&
+              Notification.permission === 'granted' &&
+              'serviceWorker' in navigator
+            ) {
+              const reg = await navigator.serviceWorker.ready.catch(() => null);
+              const hasPushSub = reg ? await reg.pushManager.getSubscription().catch(() => null) : null;
+              if (reg && !hasPushSub) {
+                reg
+                  .showNotification('⏰ Trime Reminder', {
+                    body: task.title,
+                    icon: '/icon-192.png',
+                    badge: '/icon-192.png',
+                    tag: `trime-rem-${rem.id}`,
+                    data: { url: `/projects/${task.projectId}?task=${task.id}` },
+                  })
+                  .catch(() => {});
+              }
+            }
+
             qc.invalidateQueries({ queryKey: WORKSPACE_QUERY_KEY });
           }
         }
@@ -40,7 +65,7 @@ export function useReminderPoller() {
     };
 
     checkReminders();
-    const timer = setInterval(checkReminders, 20_000);
+    const timer = setInterval(checkReminders, 15_000);
     return () => clearInterval(timer);
   }, [data?.tasks, data?.user?.soundEnabled, pushToast, qc]);
 }

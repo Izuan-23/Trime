@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/auth';
+import { sendPushToUser } from '@/lib/push/sender';
 
 export async function POST(
   req: Request,
@@ -40,14 +41,22 @@ export async function POST(
   });
 
   if (invitee.id !== user.id) {
+    const linkUrl = `/projects/${projectId}`;
+    const bodyText = `You now have ${role} access to collaborate on #${project.name}.`;
     await prisma.notification.create({
       data: {
         type: 'share_invite',
         title: `${user.name} shared "${project.name}" with you`,
-        body: `You now have ${role} access to collaborate on #${project.name}.`,
-        linkUrl: `/projects/${projectId}`,
+        body: bodyText,
+        linkUrl,
         userId: invitee.id,
       },
+    });
+    void sendPushToUser(invitee.id, {
+      title: `${user.name} shared "${project.name}" with you`,
+      body: bodyText,
+      url: linkUrl,
+      tag: `trime-share-${projectId}`,
     });
   }
 

@@ -34,6 +34,7 @@ import {
   useDeleteTask,
   WORKSPACE_QUERY_KEY,
 } from '@/hooks/useWorkspace';
+import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { useUIStore } from '@/store/useUIStore';
 import { TaskItem } from '@/components/tasks/TaskItem';
 import { TaskComposer } from '@/components/tasks/TaskComposer';
@@ -44,6 +45,7 @@ export function TaskDetailDrawer() {
   const completeTask = useCompleteTask();
   const updateTask = useUpdateTask();
   const deleteTask = useDeleteTask();
+  const push = usePushNotifications();
 
   const { activeTaskId, setActiveTaskId, pushToast } = useUIStore();
 
@@ -802,6 +804,16 @@ export function TaskDetailDrawer() {
                   Set
                 </button>
               </div>
+              {!push.isSubscribed && (
+                <button
+                  type="button"
+                  disabled={push.loading}
+                  onClick={() => void push.enablePush()}
+                  className="mt-2 w-full rounded-lg bg-brand-soft text-brand hover:bg-brand hover:text-white py-1.5 px-2 text-[11px] font-semibold transition"
+                >
+                  🔔 Enable Phone Push Popups
+                </button>
+              )}
             </div>
           </aside>
         </div>

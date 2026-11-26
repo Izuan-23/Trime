@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/auth';
+import { sendPushToUser } from '@/lib/push/sender';
 
 export async function POST(
   req: Request,
@@ -63,14 +64,22 @@ export async function POST(
   if (task.assigneeId && task.assigneeId !== user.id) notifyUserIds.add(task.assigneeId);
 
   for (const targetUserId of notifyUserIds) {
+    const linkUrl = `/projects/${task.projectId}?task=${task.id}`;
+    const bodyText = content || `Attached ${attachments.length} file(s)`;
     await prisma.notification.create({
       data: {
         type: 'comment_mention',
         title: `${user.name} commented on "${task.title}"`,
-        body: content || `Attached ${attachments.length} file(s)`,
-        linkUrl: `/projects/${task.projectId}`,
+        body: bodyText,
+        linkUrl,
         userId: targetUserId,
       },
+    });
+    void sendPushToUser(targetUserId, {
+      title: `${user.name} commented on "${task.title}"`,
+      body: bodyText,
+      url: linkUrl,
+      tag: `trime-comment-${comment.id}`,
     });
   }
 

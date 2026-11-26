@@ -36,6 +36,7 @@ import {
   Check,
 } from 'lucide-react';
 import { useWorkspace, useUpdateUserSettings, WORKSPACE_QUERY_KEY } from '@/hooks/useWorkspace';
+import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { useUIStore } from '@/store/useUIStore';
 import { ProjectDTO, ThemeName } from '@/types/trime';
 import { getKarmaLevel } from '@/lib/karma/engine';
@@ -54,6 +55,7 @@ export function Sidebar() {
   const qc = useQueryClient();
   const { data } = useWorkspace();
   const updateSettings = useUpdateUserSettings();
+  const push = usePushNotifications();
 
   const {
     sidebarOpen,
@@ -579,6 +581,45 @@ export function Sidebar() {
                       Mark all read
                     </button>
                   )}
+                </div>
+                <div className="px-3.5 py-2.5 bg-surface-sidebar border-b border-line-subtle flex items-center justify-between gap-2 text-[11px]">
+                  <span className="font-medium text-content-secondary">
+                    Phone Popups:{' '}
+                    <strong className={push.isSubscribed ? 'text-emerald-600' : 'text-content-muted'}>
+                      {push.isSubscribed ? 'ON' : 'OFF'}
+                    </strong>
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {push.isSubscribed ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={push.loading}
+                          onClick={() => void push.sendTestPush()}
+                          className="rounded-md bg-brand text-white px-2 py-1 font-semibold hover:bg-brand-hover disabled:opacity-50"
+                        >
+                          Test Push
+                        </button>
+                        <button
+                          type="button"
+                          disabled={push.loading}
+                          onClick={() => void push.disablePush()}
+                          className="rounded-md bg-surface-hover text-content-secondary px-2 py-1 font-semibold"
+                        >
+                          Off
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={push.loading}
+                        onClick={() => void push.enablePush()}
+                        className="rounded-md bg-brand text-white px-2.5 py-1 font-semibold hover:bg-brand-hover disabled:opacity-50"
+                      >
+                        {push.loading ? 'Enabling...' : 'Enable'}
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <div className="max-h-80 overflow-y-auto divide-y divide-line-subtle">
                   {notifications.length === 0 ? (

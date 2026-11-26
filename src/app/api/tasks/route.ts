@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/auth';
+import { sendPushToUser } from '@/lib/push/sender';
+import { ensureReminderSchedulerStarted } from '@/lib/push/scheduler';
 
 const LABEL_COLORS = ['#dc4c3e', '#eb8909', '#299438', '#158fad', '#4073ff', '#884dff'];
 
@@ -103,15 +105,34 @@ export async function POST(req: Request) {
     },
   });
 
+  // Automatically schedule a push reminder whenever a task has a specific due time
+  if (task.dueDate && task.hasTime) {
+    ensureReminderSchedulerStarted();
+    await prisma.reminder.create({
+      data: {
+        remindAt: task.dueDate,
+        taskId: task.id,
+        userId: task.assigneeId || user.id,
+      },
+    });
+  }
+
   if (task.assigneeId && task.assigneeId !== user.id) {
+    const linkUrl = `/projects/${task.projectId}?task=${task.id}`;
     await prisma.notification.create({
       data: {
         type: 'task_assigned',
         title: `${user.name} assigned you a task`,
         body: task.title,
-        linkUrl: `/projects/${task.projectId}`,
+        linkUrl,
         userId: task.assigneeId,
       },
+    });
+    void sendPushToUser(task.assigneeId, {
+      title: `${user.name} assigned you a task`,
+      body: task.title,
+      url: linkUrl,
+      tag: `trime-assign-${task.id}`,
     });
   }
 

@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/auth';
+import { sendPushToUser } from '@/lib/push/sender';
+import { ensureReminderSchedulerStarted } from '@/lib/push/scheduler';
 
 export async function POST(
   req: Request,
@@ -8,6 +10,8 @@ export async function POST(
 ) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  ensureReminderSchedulerStarted();
 
   const { id: taskId } = await params;
   const body = await req.json();
@@ -38,23 +42,38 @@ export async function PATCH(
   const reminderId = String(body.reminderId || '');
   if (!reminderId) return NextResponse.json({ error: 'Missing reminderId' }, { status: 400 });
 
-  const reminder = await prisma.reminder.update({
-    where: { id: reminderId },
+  // Atomic check so scheduler & client poller never double-notify
+  const claimed = await prisma.reminder.updateMany({
+    where: { id: reminderId, isFired: false },
     data: { isFired: true },
-    include: { task: true },
   });
 
-  await prisma.notification.create({
-    data: {
-      type: 'reminder_due',
-      title: '⏰ Task Reminder',
-      body: reminder.task.title,
-      linkUrl: `/projects/${reminder.task.projectId}`,
-      userId: user.id,
-    },
-  });
+  if (claimed.count === 1) {
+    const reminder = await prisma.reminder.findUnique({
+      where: { id: reminderId },
+      include: { task: true },
+    });
+    if (reminder) {
+      const linkUrl = `/projects/${reminder.task.projectId}?task=${reminder.task.id}`;
+      await prisma.notification.create({
+        data: {
+          type: 'reminder_due',
+          title: '⏰ Task Reminder',
+          body: reminder.task.title,
+          linkUrl,
+          userId: user.id,
+        },
+      });
+      void sendPushToUser(user.id, {
+        title: '⏰ Trime Reminder',
+        body: reminder.task.title,
+        url: linkUrl,
+        tag: `trime-rem-${reminder.id}`,
+      });
+    }
+  }
 
-  return NextResponse.json({ ok: true, taskId });
+  return NextResponse.json({ ok: true, taskId, newlyFired: claimed.count === 1 });
 }
 
 export async function DELETE(req: Request) {

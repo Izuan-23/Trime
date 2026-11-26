@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/auth';
+import { sendPushToUser } from '@/lib/push/sender';
+import { ensureReminderSchedulerStarted } from '@/lib/push/scheduler';
 
 export async function PATCH(
   req: Request,
@@ -73,19 +75,48 @@ export async function PATCH(
     },
   });
 
+  // Auto-create a reminder if dueDate was updated with a specific time
+  if (updated.dueDate && updated.hasTime && 'dueDate' in body) {
+    ensureReminderSchedulerStarted();
+    const existingSameRem = await prisma.reminder.findFirst({
+      where: {
+        taskId: updated.id,
+        userId: updated.assigneeId || user.id,
+        remindAt: updated.dueDate,
+        isFired: false,
+      },
+    });
+    if (!existingSameRem) {
+      await prisma.reminder.create({
+        data: {
+          remindAt: updated.dueDate,
+          taskId: updated.id,
+          userId: updated.assigneeId || user.id,
+        },
+      });
+    }
+  }
+
   if (
     updated.assigneeId &&
     updated.assigneeId !== existing.assigneeId &&
     updated.assigneeId !== user.id
   ) {
+    const linkUrl = `/projects/${updated.projectId}?task=${updated.id}`;
     await prisma.notification.create({
       data: {
         type: 'task_assigned',
         title: `${user.name} assigned you a task`,
         body: updated.title,
-        linkUrl: `/projects/${updated.projectId}`,
+        linkUrl,
         userId: updated.assigneeId,
       },
+    });
+    void sendPushToUser(updated.assigneeId, {
+      title: `${user.name} assigned you a task`,
+      body: updated.title,
+      url: linkUrl,
+      tag: `trime-assign-${updated.id}`,
     });
   }
 

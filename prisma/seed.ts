@@ -5,9 +5,19 @@ import { addDays, subDays, setHours, setMinutes, startOfDay, format } from 'date
 const prisma = new PrismaClient();
 
 async function main() {
+  const force = process.argv.includes('--force');
+  if (!force) {
+    const existingUsers = await prisma.user.count();
+    if (existingUsers > 0) {
+      console.log('✅ Trime database already seeded; skipping to preserve existing data.');
+      return;
+    }
+  }
+
   console.log('🌱 Seeding Trime database...');
 
   // Clean existing records cleanly
+  await prisma.pushSubscription.deleteMany();
   await prisma.attachment.deleteMany();
   await prisma.comment.deleteMany();
   await prisma.reminder.deleteMany();
