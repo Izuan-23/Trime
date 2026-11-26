@@ -1,0 +1,19 @@
+node_modules/
+.next/
+prisma/*.db
+prisma/*.db-journal
+public/uploads/*
+!public/uploads/.gitkeep
+.env
+.env.local
+tsconfig.tsbuildinfo
+next-env.d.ts
+
+# Agent & Antigravity files
+.gemini/
+.antigravity/
+.system_generated/
+GEMINI.md
+gemini.md
+agent-logs/
+*.agent.log

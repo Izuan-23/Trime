@@ -1,0 +1,304 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id                  String            @id @default(cuid())
+  email               String            @unique
+  name                String
+  passwordHash        String
+  avatarColor         String            @default("#db4035")
+  theme               String            @default("trime-red") // light | dark | trime-red | tangerine | graphite
+  soundEnabled        Boolean           @default(true)
+  karmaPoints         Int               @default(0)
+  dailyGoal           Int               @default(5)
+  weeklyGoal          Int               @default(25)
+  currentDailyStreak  Int               @default(0)
+  bestDailyStreak     Int               @default(0)
+  currentWeeklyStreak Int               @default(0)
+  bestWeeklyStreak    Int               @default(0)
+  vacationMode        Boolean           @default(false)
+  sidebarWidth        Int               @default(280)
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  ownedProjects       Project[]         @relation("ProjectOwner")
+  memberships         ProjectMember[]
+  createdTasks        Task[]            @relation("TaskCreator")
+  assignedTasks       Task[]            @relation("TaskAssignee")
+  labels              Label[]
+  filters             Filter[]
+  comments            Comment[]
+  reminders           Reminder[]
+  viewPreferences     ViewPreference[]
+  activities          ActivityLog[]
+  karmaLogs           KarmaLog[]
+  notifications       Notification[]
+  templates           ProjectTemplate[]
+  pushSubscriptions   PushSubscription[]
+}
+
+model Project {
+  id          String          @id @default(cuid())
+  name        String
+  color       String          @default("#808080")
+  icon        String?
+  isInbox     Boolean         @default(false)
+  isFavorite  Boolean         @default(false)
+  isArchived  Boolean         @default(false)
+  isShared    Boolean         @default(false)
+  isCollapsed Boolean         @default(false)
+  sortOrder   Int             @default(0)
+  ownerId     String
+  parentId    String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  owner       User            @relation("ProjectOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  parent      Project?        @relation("SubProjects", fields: [parentId], references: [id], onDelete: SetNull)
+  children    Project[]       @relation("SubProjects")
+  members     ProjectMember[]
+  sections    Section[]
+  tasks       Task[]
+  activities  ActivityLog[]
+
+  @@index([ownerId])
+  @@index([parentId])
+}
+
+model ProjectMember {
+  id        String   @id @default(cuid())
+  projectId String
+  userId    String
+  role      String   @default("editor") // owner | editor | viewer
+  joinedAt  DateTime @default(now())
+
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+}
+
+model Section {
+  id          String   @id @default(cuid())
+  name        String
+  sortOrder   Int      @default(0)
+  isCollapsed Boolean  @default(false)
+  projectId   String
+  createdAt   DateTime @default(now())
+
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks       Task[]
+
+  @@index([projectId])
+}
+
+model Task {
+  id                   String      @id @default(cuid())
+  title                String
+  description          String      @default("")
+  priority             Int         @default(4) // 1 (P1 Red) .. 4 (P4 Default)
+  dueDate              DateTime?
+  hasTime              Boolean     @default(false)
+  durationMinutes      Int?
+  deadline             DateTime?
+  recurrenceRule       String?
+  isStrictRecurrence   Boolean     @default(false)
+  isCompleted          Boolean     @default(false)
+  completedAt          DateTime?
+  isCompletedForever   Boolean     @default(false)
+  sortOrder            Int         @default(0)
+  isCollapsed          Boolean     @default(false)
+
+  projectId            String
+  sectionId            String?
+  parentId             String?
+  creatorId            String
+  assigneeId           String?
+
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
+
+  project              Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  section              Section?    @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  parent               Task?       @relation("SubTasks", fields: [parentId], references: [id], onDelete: Cascade)
+  subtasks             Task[]      @relation("SubTasks")
+  creator              User        @relation("TaskCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  assignee             User?       @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  labels               TaskLabel[]
+  comments             Comment[]
+  reminders            Reminder[]
+
+  @@index([projectId, sectionId])
+  @@index([parentId])
+  @@index([dueDate])
+  @@index([creatorId])
+  @@index([assigneeId])
+}
+
+model Label {
+  id         String      @id @default(cuid())
+  name       String
+  color      String      @default("#808080")
+  isFavorite Boolean     @default(false)
+  sortOrder  Int         @default(0)
+  userId     String
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tasks      TaskLabel[]
+
+  @@unique([userId, name])
+}
+
+model TaskLabel {
+  taskId  String
+  labelId String
+  task    Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  label   Label  @relation(fields: [labelId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, labelId])
+}
+
+model Comment {
+  id          String       @id @default(cuid())
+  content     String
+  taskId      String
+  authorId    String
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  task        Task         @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author      User         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  attachments Attachment[]
+}
+
+model Attachment {
+  id        String   @id @default(cuid())
+  fileName  String
+  fileUrl   String
+  mimeType  String
+  fileSize  Int
+  commentId String
+  createdAt DateTime @default(now())
+
+  comment   Comment  @relation(fields: [commentId], references: [id], onDelete: Cascade)
+}
+
+model Reminder {
+  id        String   @id @default(cuid())
+  remindAt  DateTime
+  isFired   Boolean  @default(false)
+  taskId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Filter {
+  id         String   @id @default(cuid())
+  name       String
+  query      String
+  color      String   @default("#db4035")
+  isFavorite Boolean  @default(false)
+  sortOrder  Int      @default(0)
+  userId     String
+  createdAt  DateTime @default(now())
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ViewPreference {
+  id            String  @id @default(cuid())
+  viewKey       String
+  layout        String  @default("list") // list | board | calendar
+  calendarMode  String  @default("week") // week | month
+  groupBy       String  @default("none") // none | section | dueDate | priority | label | project | assignee
+  sortBy        String  @default("manual") // manual | dueDate | deadline | priority | alphabetical | duration | createdAt
+  sortOrder     String  @default("asc")
+  filterQuery   String  @default("")
+  showCompleted Boolean @default(false)
+  userId        String
+
+  user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, viewKey])
+}
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  action     String
+  entityType String
+  entityId   String
+  entityName String
+  metadata   String?
+  projectId  String?
+  userId     String
+  createdAt  DateTime @default(now())
+
+  project    Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([projectId, createdAt])
+}
+
+model KarmaLog {
+  id        String   @id @default(cuid())
+  dateKey   String   // YYYY-MM-DD
+  points    Int
+  tasksDone Int      @default(0)
+  reason    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, dateKey])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  type      String
+  title     String
+  body      String
+  linkUrl   String?
+  isRead    Boolean  @default(false)
+  userId    String
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+}
+
+model ProjectTemplate {
+  id          String   @id @default(cuid())
+  name        String
+  description String   @default("")
+  category    String   @default("Personal")
+  icon        String   @default("📋")
+  payloadJson String
+  userId      String?
+  createdAt   DateTime @default(now())
+
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userId    String
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}

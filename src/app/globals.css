@@ -1,0 +1,205 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+[data-theme='trime-red'] {
+  --accent: #dc4c3e;
+  --accent-hover: #c3392c;
+  --accent-soft: rgba(220, 76, 62, 0.12);
+  --accent-fg: #ffffff;
+  --topbar-bg: #dc4c3e;
+  --topbar-fg: #ffffff;
+
+  --bg-base: #ffffff;
+  --bg-sidebar: #fcfaf8;
+  --bg-card: #ffffff;
+  --bg-hover: #f5f3f0;
+  --bg-elevated: #ffffff;
+
+  --text-primary: #202020;
+  --text-secondary: #666666;
+  --text-muted: #8c8c8c;
+
+  --border-subtle: #eeeeee;
+  --border-strong: #dddddd;
+}
+
+[data-theme='light'] {
+  --accent: #246fe0;
+  --accent-hover: #1b5bbf;
+  --accent-soft: rgba(36, 111, 224, 0.11);
+  --accent-fg: #ffffff;
+  --topbar-bg: #ffffff;
+  --topbar-fg: #202020;
+
+  --bg-base: #ffffff;
+  --bg-sidebar: #f8f9fb;
+  --bg-card: #ffffff;
+  --bg-hover: #f1f3f7;
+  --bg-elevated: #ffffff;
+
+  --text-primary: #1a1d21;
+  --text-secondary: #5c6470;
+  --text-muted: #8a93a2;
+
+  --border-subtle: #ebedf0;
+  --border-strong: #d8dce3;
+}
+
+[data-theme='tangerine'] {
+  --accent: #e67700;
+  --accent-hover: #cc6900;
+  --accent-soft: rgba(230, 119, 0, 0.13);
+  --accent-fg: #ffffff;
+  --topbar-bg: #e67700;
+  --topbar-fg: #ffffff;
+
+  --bg-base: #fffdf9;
+  --bg-sidebar: #fbf6ee;
+  --bg-card: #ffffff;
+  --bg-hover: #f5ede0;
+  --bg-elevated: #ffffff;
+
+  --text-primary: #241e18;
+  --text-secondary: #6b5e50;
+  --text-muted: #998a7a;
+
+  --border-subtle: #efe6d8;
+  --border-strong: #dfd2be;
+}
+
+[data-theme='graphite'] {
+  --accent: #4b5563;
+  --accent-hover: #374151;
+  --accent-soft: rgba(75, 85, 99, 0.13);
+  --accent-fg: #ffffff;
+  --topbar-bg: #374151;
+  --topbar-fg: #ffffff;
+
+  --bg-base: #fafafa;
+  --bg-sidebar: #f2f3f5;
+  --bg-card: #ffffff;
+  --bg-hover: #e8eaed;
+  --bg-elevated: #ffffff;
+
+  --text-primary: #18181b;
+  --text-secondary: #52525b;
+  --text-muted: #71717a;
+
+  --border-subtle: #e4e4e7;
+  --border-strong: #d4d4d8;
+}
+
+[data-theme='dark'] {
+  --accent: #de4c4a;
+  --accent-hover: #eb5b59;
+  --accent-soft: rgba(222, 76, 74, 0.18);
+  --accent-fg: #ffffff;
+  --topbar-bg: #262626;
+  --topbar-fg: #f3f3f3;
+
+  --bg-base: #1e1e1e;
+  --bg-sidebar: #262626;
+  --bg-card: #282828;
+  --bg-hover: #323232;
+  --bg-elevated: #2d2d2d;
+
+  --text-primary: #f2f2f2;
+  --text-secondary: #b0b0b0;
+  --text-muted: #7e7e7e;
+
+  --border-subtle: #333333;
+  --border-strong: #444444;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* Satisfying Todoist-style checkbox pop animation */
+@keyframes checkPop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.26);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-check-pop {
+  animation: checkPop 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Markdown description styling */
+.markdown-body p {
+  margin-bottom: 0.45rem;
+}
+.markdown-body p:last-child {
+  margin-bottom: 0;
+}
+.markdown-body ul {
+  list-style-type: disc;
+  padding-left: 1.25rem;
+  margin-bottom: 0.45rem;
+}
+.markdown-body ol {
+  list-style-type: decimal;
+  padding-left: 1.25rem;
+  margin-bottom: 0.45rem;
+}
+.markdown-body code {
+  background: var(--bg-hover);
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.25rem;
+  font-size: 0.85em;
+}
+.markdown-body pre {
+  background: var(--bg-hover);
+  padding: 0.65rem;
+  border-radius: 0.375rem;
+  overflow-x: auto;
+  margin-bottom: 0.5rem;
+}
+.markdown-body a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+
+/* PWA & mobile touch polish */
+html {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
